@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校園冒險</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    font-family:Arial;
+    background:#87ceeb;
+}
+
+/* 遊戲區 */
+#game{
+    position:relative;
+    width:100%;
+    height:60vh;
+    background:#cce7ff;
+}
+
+/* 玩家 */
+#player{
+    position:absolute;
+    bottom:20px;
+    left:20px;
+    width:60px;
+}
+
+/* NPC */
+.npc{
+    position:absolute;
+    bottom:20px;
+    width:60px;
+}
+
+/* 對話框 */
+#dialog{
+    position:fixed;
+    bottom:0;
+    width:100%;
+    background:white;
+    padding:15px;
+    display:none;
+}
+
+.option{
+    display:block;
+    width:90%;
+    margin:8px auto;
+    padding:12px;
+    font-size:18px;
+    border:none;
+    border-radius:10px;
+    background:#eee;
+}
+
+#feedback{
+    text-align:center;
+    font-size:20px;
+    margin-top:10px;
+}
+
+/* 控制按鈕 */
+#control{
+    position:fixed;
+    bottom:120px;
+    width:100%;
+    text-align:center;
+}
+
+.moveBtn{
+    font-size:24px;
+    padding:15px;
+    margin:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+    <img id="player" src="https://cdn-icons-png.flaticon.com/512/1995/1995574.png">
+
+    <!-- NPC -->
+    <img class="npc" id="npc1" style="left:300px"
+    src="https://cdn-icons-png.flaticon.com/512/4140/4140048.png">
+
+    <img class="npc" id="npc2" style="left:600px"
+    src="https://cdn-icons-png.flaticon.com/512/4140/4140051.png">
+</div>
+
+<div id="control">
+    <button class="moveBtn" onclick="move(-20)">⬅️</button>
+    <button class="moveBtn" onclick="move(20)">➡️</button>
+</div>
+
+<div id="dialog">
+    <h3 id="npcText"></h3>
+    <div id="options"></div>
+    <div id="feedback"></div>
+</div>
+
+<script>
+
+let playerX = 20;
+let currentNPC = null;
+
+const npcs = [
+{
+id:"npc1",
+x:300,
+q:"可以借我錢嗎？",
+options:["好啊借你","我現在不方便借","你很煩"],
+answer:1,
+good:"很好 👍 有禮貌拒絕",
+bad:"可以用更好的方式回應"
+},
+{
+id:"npc2",
+x:600,
+q:"我可以一直跟你聊天嗎？",
+options:["好啊","我現在需要安靜","不要吵"],
+answer:1,
+good:"很好 👍 表達需求",
+bad:"可以更有禮貌"
+}
+];
+
+function move(step){
+    playerX += step;
+    document.getElementById("player").style.left = playerX+"px";
+
+    checkNPC();
+}
+
+function checkNPC(){
+    npcs.forEach(n=>{
+        if(Math.abs(playerX - n.x) < 40 && currentNPC !== n){
+            currentNPC = n;
+            showDialog(n);
+        }
+    });
+}
+
+function speak(text){
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang="zh-TW";
+    speechSynthesis.speak(msg);
+}
+
+function showDialog(n){
+    document.getElementById("dialog").style.display="block";
+    document.getElementById("npcText").innerText=n.q;
+    speak(n.q);
+
+    let optDiv = document.getElementById("options");
+    optDiv.innerHTML="";
+
+    n.options.forEach((o,i)=>{
+        let btn=document.createElement("button");
+        btn.className="option";
+        btn.innerText=o;
+        btn.onclick=()=>choose(i,n);
+        optDiv.appendChild(btn);
+    });
+}
+
+function choose(i,n){
+    let fb=document.getElementById("feedback");
+
+    if(i===n.answer){
+        fb.innerText=n.good;
+        sound(true);
+    }else{
+        fb.innerText=n.bad;
+        sound(false);
+    }
+}
+
+function sound(ok){
+    let ctx=new AudioContext();
+    let o=ctx.createOscillator();
+    o.frequency.value=ok?800:200;
+    o.connect(ctx.destination);
+    o.start();
+    setTimeout(()=>o.stop(),200);
+}
+
+</script>
+
+</body>
+</html>
